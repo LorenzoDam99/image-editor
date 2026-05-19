@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Editor Immagini — Collage & Conversione</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Top bar -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"></div>
+    <span>Editor Immagini</span>
+  </div>
+  <div class="crumb">untitled · <b>collage</b></div>
+  <div class="topbar-spacer"></div>
+  <span class="pill"><span class="dot"></span> client-side · nessun upload server</span>
+</header>
+
+<!-- App -->
+<div class="app">
+
+  <!-- ============ LEFT: Library ============ -->
+  <aside class="panel left" data-screen-label="01 Library">
+    <div class="panel-header">
+      <h2>Libreria</h2>
+      <span class="count"><span id="libCount">0</span> img</span>
+    </div>
+    <div class="panel-body">
+      <div class="lib-actions">
+        <div class="drop-zone" id="dropZone">
+          <div class="ico"></div>
+          <div class="label">Trascina qui le immagini</div>
+          <div class="hint">o clicca per sfogliare</div>
+          <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        </div>
+        <div class="url-row">
+          <input type="url" id="urlInput" placeholder="https://… (URL immagine)">
+          <button class="btn" id="urlAdd">Aggiungi</button>
+        </div>
+      </div>
+
+      <div class="lib-empty" id="libEmpty" style="display:none;">
+        <div class="frame"></div>
+        <div class="title">Nessuna immagine</div>
+        <div class="sub">aggiungi file o url ↑</div>
+      </div>
+      <div class="lib-grid" id="libGrid"></div>
+    </div>
+  </aside>
+
+  <!-- ============ CENTER: Canvas ============ -->
+  <section class="canvas-area" data-screen-label="02 Canvas">
+    <div class="canvas-toolbar">
+      <div class="tb-group">
+        <button class="tb-btn active" title="Seleziona / sposta">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M2 1l8 4-3.5 1L5 10z"/></svg>
+          Sposta
+        </button>
+      </div>
+      <span class="tb-divider"></span>
+      <span class="tb-label">Layout rapidi</span>
+      <div class="tb-group">
+        <button class="tb-btn" data-layout-btn="2col">2 col</button>
+        <button class="tb-btn" data-layout-btn="3col">3 col</button>
+        <button class="tb-btn" data-layout-btn="grid">griglia</button>
+        <button class="tb-btn" data-layout-btn="free">libero</button>
+      </div>
+      <span class="tb-divider"></span>
+      <button class="toggle on" id="snapToggle">
+        <span class="sw"></span> Snap &amp; guide
+      </button>
+      <button class="toggle" id="overlapToggle">
+        <span class="sw"></span> Evita sovrapposizione
+      </button>
+      <div style="flex:1;"></div>
+      <button class="tb-btn" id="clearCanvas" title="Svuota canvas">Svuota</button>
+    </div>
+
+    <div class="canvas-stage" id="stage">
+      <div class="canvas-wrap" id="canvasWrap">
+        <div class="canvas" id="canvas">
+          <div class="canvas-empty" id="canvasEmpty">
+            <div style="font-size:13px; font-weight:500; color:var(--text-2);">Canvas vuoto</div>
+            <div style="font-size:11px; max-width:240px; line-height:1.5;">
+              Trascina una card dalla libreria <span class="key">←</span> qui dentro,<br>
+              oppure usa un layout rapido sopra.
+            </div>
+          </div>
+        </div>
+        <div class="canvas-info" id="canvasInfo"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RIGHT: Settings ============ -->
+  <aside class="panel right" data-screen-label="03 Settings">
+    <div class="panel-header">
+      <h2>Esporta · Converti</h2>
+    </div>
+    <div class="panel-body" style="padding:0;">
+
+      <!-- Canvas size -->
+      <div class="section">
+        <h3>Dimensioni canvas <span class="hint">pixel</span></h3>
+        <div class="presets" style="margin-bottom:10px;">
+          <button class="preset active" data-size="1280x720">
+            <span class="shape" style="width:18px;height:10px;"></span>
+            <span><span class="lbl">16:9 HD</span><span class="px">1280×720</span></span>
+          </button>
+          <button class="preset" data-size="1920x1080">
+            <span class="shape" style="width:18px;height:10px;"></span>
+            <span><span class="lbl">Full HD</span><span class="px">1920×1080</span></span>
+          </button>
+          <button class="preset" data-size="1080x1080">
+            <span class="shape" style="width:14px;height:14px;"></span>
+            <span><span class="lbl">Quadrato</span><span class="px">1080×1080</span></span>
+          </button>
+          <button class="preset" data-size="1080x1920">
+            <span class="shape" style="width:9px;height:16px;"></span>
+            <span><span class="lbl">Vertical</span><span class="px">1080×1920</span></span>
+          </button>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Larghezza</label>
+            <input type="number" id="cw" value="1280" min="50" max="8000">
+          </div>
+          <div class="field">
+            <label>Altezza</label>
+            <input type="number" id="ch" value="720" min="50" max="8000">
+          </div>
+        </div>
+      </div>
+
+      <!-- Layouts -->
+      <div class="section">
+        <h3>Layout</h3>
+        <div class="layout-grid">
+          <button class="layout-card" data-layout="2col">
+            <div class="preview"><span></span><span></span></div>
+            <div class="name">2 colonne</div>
+          </button>
+          <button class="layout-card" data-layout="3col">
+            <div class="preview"><span></span><span></span><span></span></div>
+            <div class="name">3 colonne</div>
+          </button>
+          <button class="layout-card" data-layout="grid">
+            <div class="preview"><span></span><span></span><span></span><span></span></div>
+            <div class="name">Griglia</div>
+          </button>
+          <button class="layout-card" data-layout="free">
+            <div class="preview"></div>
+            <div class="name">Libero</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Selection -->
+      <div class="section">
+        <h3>Selezione</h3>
+        <div class="inspector empty" id="inspector">Nessuna selezione · clicca un'immagine sul canvas</div>
+        <h3 style="margin-top:14px;">Livelli</h3>
+        <div class="layer-list" id="layerList"></div>
+      </div>
+
+      <!-- Export -->
+      <div class="section">
+        <h3>Esporta collage</h3>
+        <div class="field">
+          <label>Formato</label>
+          <div class="format-tabs" id="expTabs" data-target="export">
+            <button class="format-tab active" data-fmt="png">PNG</button>
+            <button class="format-tab" data-fmt="jpg">JPG</button>
+            <button class="format-tab" data-fmt="webp">WEBP</button>
+          </div>
+        </div>
+        <div class="field" id="expQualityRow" style="display:none;">
+          <label>Qualità</label>
+          <div class="qslider">
+            <input type="range" id="expQ" min="0.4" max="1" step="0.01" value="0.92">
+            <span class="val" id="expQVal">92%</span>
+          </div>
+        </div>
+        <button class="btn primary block" id="exportBtn">
+          ↓ Scarica collage
+        </button>
+      </div>
+
+      <!-- Shortcuts -->
+      <div class="section" style="background:var(--surface-2); border-bottom:none;">
+        <h3>Scorciatoie</h3>
+        <div style="display:grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 11px; color: var(--text-2);">
+          <span style="font-family:var(--font-mono);">↑↓←→</span><span>sposta 1px</span>
+          <span style="font-family:var(--font-mono);">⇧+drag</span><span>resize libero</span>
+          <span style="font-family:var(--font-mono);">⇧+rotate</span><span>snap 15°</span>
+          <span style="font-family:var(--font-mono);">[ / ]</span><span>livello su/giù</span>
+          <span style="font-family:var(--font-mono);">Del</span><span>rimuovi</span>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+</div>
+
+<!-- ============ Conversion Modal ============ -->
+<div class="modal-bg hidden" id="convModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Converti immagine</h3>
+      <button class="close" id="convClose">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="conv-preview" id="convPreview"></div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:14px; font-size:11px;">
+        <div>
+          <div style="color:var(--text-3); font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:0.04em;">Sorgente</div>
+          <div id="convName" style="font-weight:500; margin-top:2px;"></div>
+          <div id="convFrom" style="color:var(--text-3); font-family:var(--font-mono); font-size:10px; margin-top:1px;"></div>
+        </div>
+        <div style="text-align:right;">
+          <div style="color:var(--text-3); font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:0.04em;">Destinazione</div>
+          <div style="font-weight:500; margin-top:2px;"><span id="convDest">PNG</span></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Formato destinazione</label>
+        <div class="format-tabs" data-target="convert">
+          <button class="format-tab active" data-fmt="png">PNG</button>
+          <button class="format-tab" data-fmt="jpg">JPG</button>
+          <button class="format-tab" data-fmt="webp">WEBP</button>
+        </div>
+      </div>
+      <div class="field" id="convQualityRow">
+        <label>Qualità</label>
+        <div class="qslider">
+          <input type="range" id="convQ" min="0.4" max="1" step="0.01" value="0.92">
+          <span class="val" id="convQVal">92%</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="convCancel">Annulla</button>
+      <button class="btn primary" id="convDo">↓ Scarica convertita</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="toasts" id="toasts"></div>
+
+<script src="app.js"></script>
+<script>
+  // small touch: keep convert "Dest" label updated
+  document.querySelectorAll('[data-target="convert"] .format-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.getElementById('convDest').textContent = t.dataset.fmt.toUpperCase();
+    });
+  });
+  // toolbar layout buttons mirror
+  document.querySelectorAll('[data-layout-btn]').forEach(b => {
+    b.addEventListener('click', () => {
+      const target = document.querySelector('.layout-card[data-layout="' + b.dataset.layoutBtn + '"]');
+      if (target) target.click();
+    });
+  });
+</script>
+</body>
+</html>

@@ -685,7 +685,9 @@ async function exportCanvas() {
       toast('Export bloccato: una o più immagini da URL esterno non sono esportabili (CORS). Usa file locali.', 'warn');
       return;
     }
-    downloadDataURL(data, `collage-${state.canvas.w}x${state.canvas.h}.${fmt}`);
+    const projectName = ($('#crumbName').textContent.trim() || 'collage').replace(/[\\/:*?"<>|]/g, '_');
+    const baseName = projectName === 'untitled' ? 'collage' : projectName;
+    downloadDataURL(data, `${baseName}-${state.canvas.w}x${state.canvas.h}.${fmt}`);
     toast('Collage esportato', 'ok');
   } catch (err) {
     console.error('exportCanvas error:', err);
@@ -917,10 +919,22 @@ function init() {
   });
 
   // Keyboard
+  const KB_KEYS = ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Delete','Backspace','[',']','PageUp','PageDown'];
+  let _noSelToastAt = 0;
   window.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
     const sel = state.items.find(i => i.id === state.selectedId);
-    if (!sel) return;
+    if (!sel) {
+      if (KB_KEYS.includes(e.key)) {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - _noSelToastAt > 2500) {
+          _noSelToastAt = now;
+          toast('Clicca prima un\'immagine sul canvas per selezionarla', 'warn');
+        }
+      }
+      return;
+    }
     const step = e.shiftKey ? 10 : 1;
     if (e.key === 'ArrowLeft') { sel.x -= step; updateItemEl(sel); renderInspector(); e.preventDefault(); }
     else if (e.key === 'ArrowRight') { sel.x += step; updateItemEl(sel); renderInspector(); e.preventDefault(); }
@@ -932,11 +946,36 @@ function init() {
       renderCanvas();
       e.preventDefault();
     }
-    else if (e.key === ']') { sel.z = state.nextZ++; renderCanvas(); }
-    else if (e.key === '[') {
+    else if (e.key === ']' || e.key === 'PageUp') { sel.z = state.nextZ++; renderCanvas(); e.preventDefault(); }
+    else if (e.key === '[' || e.key === 'PageDown') {
       const minZ = Math.min(...state.items.map(i => i.z));
-      sel.z = minZ - 1; renderCanvas();
+      sel.z = minZ - 1; renderCanvas(); e.preventDefault();
     }
+  });
+
+  // Rename project (doppio clic su "untitled")
+  const crumbName = $('#crumbName');
+  crumbName.addEventListener('dblclick', () => {
+    const inp = document.createElement('input');
+    inp.className = 'crumb-input';
+    inp.type = 'text';
+    inp.value = crumbName.textContent;
+    crumbName.classList.add('editing');
+    crumbName.insertAdjacentElement('afterend', inp);
+    inp.focus();
+    inp.select();
+    const save = () => {
+      const v = inp.value.trim() || 'untitled';
+      crumbName.textContent = v;
+      crumbName.classList.remove('editing');
+      inp.remove();
+    };
+    inp.addEventListener('blur', save);
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { save(); e.preventDefault(); }
+      if (e.key === 'Escape') { crumbName.classList.remove('editing'); inp.remove(); }
+      e.stopPropagation();
+    });
   });
 
   // Resize

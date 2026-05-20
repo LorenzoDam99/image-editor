@@ -93,6 +93,27 @@ input, select { font-family: inherit; font-size: inherit; color: inherit; }
   letter-spacing: 0.02em;
 }
 .crumb b { color: var(--text-2); font-weight: 500; }
+.crumb-name {
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 1px 3px;
+  transition: background 0.1s;
+}
+.crumb-name:hover { background: var(--surface-2); color: var(--text-2); }
+.crumb-name.editing { display: none; }
+.crumb-input {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 1px 5px;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  width: 120px;
+}
 
 .topbar-spacer { flex: 1; }
 

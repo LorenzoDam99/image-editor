@@ -14,7 +14,7 @@
     <div class="logo"></div>
     <span>Editor Immagini</span>
   </div>
-  <div class="crumb">untitled · <b>collage</b></div>
+  <div class="crumb"><span class="crumb-name" id="crumbName" title="Doppio clic per rinominare">untitled</span> · <b>collage</b></div>
   <div class="topbar-spacer"></div>
   <span class="pill"><span class="dot"></span> client-side · nessun upload server</span>
 </header>
@@ -193,10 +193,12 @@
       <div class="section" style="background:var(--surface-2); border-bottom:none;">
         <h3>Scorciatoie</h3>
         <div style="display:grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 11px; color: var(--text-2);">
-          <span style="font-family:var(--font-mono);">↑↓←→</span><span>sposta 1px</span>
-          <span style="font-family:var(--font-mono);">⇧+drag</span><span>resize libero</span>
-          <span style="font-family:var(--font-mono);">⇧+rotate</span><span>snap 15°</span>
-          <span style="font-family:var(--font-mono);">[ / ]</span><span>livello su/giù</span>
+          <span style="font-family:var(--font-mono);">↑↓←→</span><span>sposta · Shift = 10px</span>
+          <span style="font-family:var(--font-mono);">trascina angolo</span><span>ridimensiona (proporzioni fisse)</span>
+          <span style="font-family:var(--font-mono);">⇧+angolo</span><span>ridimensiona libero (deforma)</span>
+          <span style="font-family:var(--font-mono);">ruota ○</span><span>rotazione libera</span>
+          <span style="font-family:var(--font-mono);">⇧+ruota ○</span><span>snap a 0° 15° 30° 45°…</span>
+          <span style="font-family:var(--font-mono);">PgUp / PgDn</span><span>livello su/giù</span>
           <span style="font-family:var(--font-mono);">Del</span><span>rimuovi</span>
         </div>
       </div>

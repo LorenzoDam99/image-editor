@@ -189,7 +189,11 @@ function renderCanvas() {
   canvas.style.height = state.canvas.h + 'px';
   canvas.style.transform = `scale(${s})`;
   canvas.style.transformOrigin = 'top left';
-  canvas.style.setProperty('--inv-zoom', 1 / s);
+  wrap.style.setProperty('--inv-zoom', 1 / s);
+  const layer = $('#selLayer');
+  layer.style.width = canvas.style.width;
+  layer.style.height = canvas.style.height;
+  layer.style.transform = canvas.style.transform;
   renderFoldGuides();
 
   $('#canvasInfo').innerHTML = `<b>${state.canvas.w} × ${state.canvas.h}</b> · zoom ${Math.round(s*100)}%`;
@@ -203,7 +207,7 @@ function renderCanvas() {
     const img = state.images.find(i => i.id === it.imageId);
     if (!img) continue;
     const el = document.createElement('div');
-    el.className = 'c-item' + (state.selectedId === it.id ? ' selected' : '');
+    el.className = 'c-item';
     el.dataset.id = it.id;
     el.style.left = it.x + 'px';
     el.style.top = it.y + 'px';
@@ -212,20 +216,35 @@ function renderCanvas() {
     el.style.transform = `rotate(${it.rot}deg)`;
     el.style.zIndex = it.z;
     el.innerHTML = `<img src="${img.src}" alt=""><div class="frame"></div>`;
-    if (state.selectedId === it.id) {
-      el.innerHTML += `
-        <div class="handle nw" data-h="nw"></div>
-        <div class="handle ne" data-h="ne"></div>
-        <div class="handle sw" data-h="sw"></div>
-        <div class="handle se" data-h="se"></div>
-        <div class="handle rot" data-h="rot"></div>
-      `;
-    }
     canvas.appendChild(el);
     bindItem(el, it);
   }
+  renderSelection();
   renderInspector();
   renderLayers();
+}
+
+// Riquadro e maniglie dell'immagine selezionata, su un livello sopra al canvas
+function renderSelection() {
+  const layer = $('#selLayer');
+  layer.innerHTML = '';
+  const it = state.items.find(i => i.id === state.selectedId);
+  if (!it) return;
+  const box = document.createElement('div');
+  box.className = 'sel-box';
+  box.dataset.id = it.id;
+  box.innerHTML = ['nw', 'ne', 'sw', 'se', 'rot'].map(k => `<div class="handle ${k}" data-h="${k}"></div>`).join('');
+  layer.appendChild(box);
+  updateItemEl(it);
+  box.querySelectorAll('.handle').forEach(h => {
+    h.addEventListener('mousedown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const type = h.dataset.h;
+      if (type === 'rot') startRotate(e, it);
+      else startResize(e, it, type);
+    });
+  });
 }
 
 // ---------- Folded card guides ----------
@@ -284,24 +303,11 @@ function clamp(v, mi, ma) { return Math.max(mi, Math.min(ma, v)); }
 
 // ---------- Item drag / resize / rotate ----------
 function bindItem(el, it) {
-  // Click select
   el.addEventListener('mousedown', (e) => {
-    if (e.target.classList.contains('handle')) return;
     e.preventDefault();
     state.selectedId = it.id;
     renderCanvas();
     startDrag(e, it);
-  });
-
-  // Handles
-  el.querySelectorAll('.handle').forEach(h => {
-    h.addEventListener('mousedown', (e) => {
-      e.stopPropagation();
-      e.preventDefault();
-      const type = h.dataset.h;
-      if (type === 'rot') startRotate(e, it);
-      else startResize(e, it, type);
-    });
   });
 }
 
@@ -410,20 +416,22 @@ function startRotate(e, it) {
 }
 
 function updateItemEl(it) {
-  const el = document.querySelector(`.c-item[data-id="${it.id}"]`);
-  if (!el) return;
-  el.style.left = it.x + 'px';
-  el.style.top = it.y + 'px';
-  el.style.width = it.w + 'px';
-  el.style.height = it.h + 'px';
-  el.style.transform = `rotate(${it.rot}deg)`;
+  // l'immagine nel canvas e, se è selezionata, il suo riquadro sul livello sopra
+  document.querySelectorAll(`.c-item[data-id="${it.id}"], .sel-box[data-id="${it.id}"]`).forEach(el => {
+    el.style.left = it.x + 'px';
+    el.style.top = it.y + 'px';
+    el.style.width = it.w + 'px';
+    el.style.height = it.h + 'px';
+    el.style.transform = `rotate(${it.rot}deg)`;
+  });
 }
 
 // ---------- Snap & guides ----------
-const SNAP_THRESH = 6;
+const SNAP_PX = 6; // distanza di aggancio sullo schermo, uguale a ogni zoom
 function applySnap(it, nx, ny) {
   if (!state.snap) { clearGuides(); return { x: nx, y: ny }; }
   const guides = [];
+  const thresh = SNAP_PX / state.zoom;
   const w = it.w, h = it.h;
   // candidate edges of moving item
   const movEdges = {
@@ -463,7 +471,7 @@ function applySnap(it, nx, ny) {
   for (const g of verticals) {
     for (const [key, val] of [['l', movEdges.l],['r', movEdges.r],['cx', movEdges.cx]]) {
       const d = g.v - val;
-      if (Math.abs(d) < SNAP_THRESH && (!bestX || Math.abs(d) < Math.abs(bestX.d))) {
+      if (Math.abs(d) < thresh && (!bestX || Math.abs(d) < Math.abs(bestX.d))) {
         bestX = { d, key, line: g.v, kind: g.kind };
       }
     }
@@ -472,7 +480,7 @@ function applySnap(it, nx, ny) {
   for (const g of horizontals) {
     for (const [key, val] of [['t', movEdges.t],['b', movEdges.b],['cy', movEdges.cy]]) {
       const d = g.v - val;
-      if (Math.abs(d) < SNAP_THRESH && (!bestY || Math.abs(d) < Math.abs(bestY.d))) {
+      if (Math.abs(d) < thresh && (!bestY || Math.abs(d) < Math.abs(bestY.d))) {
         bestY = { d, key, line: g.v, kind: g.kind };
       }
     }
@@ -505,8 +513,8 @@ function showDimLabel(it) {
   lbl.id = 'dimlabel';
   lbl.textContent = `${Math.round(it.w)} × ${Math.round(it.h)} · ${it.rot}°`;
   lbl.style.left = (it.x) + 'px';
-  lbl.style.top = (it.y - 22) + 'px';
-  $('#canvas').appendChild(lbl);
+  lbl.style.top = it.y + 'px';
+  $('#selLayer').appendChild(lbl);
 }
 function clearDimLabel() {
   const el = document.getElementById('dimlabel');
@@ -563,17 +571,17 @@ function renderInspector() {
     </div>
     <div class="kv">
       <label>x · y</label>
-      <input type="number" data-k="x" value="${sel.x}">
-      <input type="number" data-k="y" value="${sel.y}">
+      <input type="number" aria-label="x" data-k="x" value="${sel.x}">
+      <input type="number" aria-label="y" data-k="y" value="${sel.y}">
     </div>
     <div class="kv">
       <label>w · h</label>
-      <input type="number" data-k="w" value="${sel.w}">
-      <input type="number" data-k="h" value="${sel.h}">
+      <input type="number" aria-label="w" data-k="w" value="${sel.w}">
+      <input type="number" aria-label="h" data-k="h" value="${sel.h}">
     </div>
     <div class="kv">
       <label>${t('rotShort')}</label>
-      <input type="number" data-k="rot" value="${sel.rot}" style="grid-column: span 2;">
+      <input type="number" aria-label="rot" data-k="rot" value="${sel.rot}" style="grid-column: span 2;">
     </div>
   `;
   insp.querySelectorAll('input').forEach(inp => {
@@ -597,7 +605,7 @@ function renderLayers() {
   const list = $('#layerList');
   list.innerHTML = '';
   if (state.items.length === 0) {
-    list.innerHTML = `<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-3);text-align:center;padding:8px;">${t('noLayers')}</div>`;
+    list.innerHTML = `<div style="font-family:var(--font-mono);font-size:11px;color:var(--text-3);text-align:center;padding:8px;">${t('noLayers')}</div>`;
     return;
   }
   for (const it of [...state.items].sort((a,b) => b.z - a.z)) {
@@ -788,6 +796,11 @@ function init() {
   // Drop zone
   const dz = $('#dropZone');
   dz.addEventListener('click', () => $('#fileInput').click());
+  dz.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fileInput').click(); }
+  });
+  $('#fileInput').addEventListener('click', (e) => e.stopPropagation()); // sta dentro la zona: non deve riaprirla
+  $('#sampleBtn').addEventListener('click', loadSample);
   dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
   dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
   dz.addEventListener('drop', (e) => {
@@ -836,7 +849,7 @@ function init() {
 
   // Click canvas blank → deselect
   stage.addEventListener('mousedown', (e) => {
-    if (!e.target.closest('.c-item')) {
+    if (!e.target.closest('.c-item, .canvas-empty .btn')) {
       state.selectedId = null;
       renderCanvas();
     }
@@ -987,6 +1000,51 @@ function init() {
 
   renderLibrary();
   renderCanvas();
+}
+
+// ---------- Esempio ----------
+// Quattro paesaggi disegnati al momento, per provare l'editor senza avere foto a portata di mano
+function loadSample() {
+  const scenes = [
+    { key: 'sample1', w: 1600, h: 1000, sky: ['#1e2a5a', '#e8788a', '#ffd9a0'], hills: ['#6b4a7a', '#46336a', '#241c46'], sun: [0.7, 0.42, '#fff1cf'], at: [16, 16, 699, 437] },
+    { key: 'sample3', w: 1400, h: 1000, sky: ['#0b1033', '#27306b', '#5a5aa5'], hills: ['#2b2f66', '#1a1d47', '#0b0d26'], sun: [0.25, 0.25, '#f2efe0'], at: [16, 469, 330, 235] },
+    { key: 'sample4', w: 1500, h: 1000, sky: ['#f7c873', '#f9e7c0'], hills: ['#d9955a', '#b5653f', '#74382d'], sun: [0.55, 0.3, '#fff8e6'], at: [362, 469, 353, 235] },
+    { key: 'sample2', w: 1000, h: 1300, sky: ['#7cc6e8', '#d9f1f5'], hills: ['#8fb8a0', '#4f8a72', '#23594d'], sun: [0.3, 0.22, '#ffffff'], at: [731, 16, 529, 688] },
+  ];
+  const fits = state.canvas.w === 1280 && state.canvas.h === 720;
+  scenes.forEach((s, n) => {
+    const c = document.createElement('canvas');
+    c.width = s.w; c.height = s.h;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, s.h);
+    s.sky.forEach((col, i) => sky.addColorStop(i / (s.sky.length - 1), col));
+    g.fillStyle = sky;
+    g.fillRect(0, 0, s.w, s.h);
+    g.fillStyle = s.sun[2];
+    g.beginPath();
+    g.arc(s.w * s.sun[0], s.h * s.sun[1], Math.min(s.w, s.h) * 0.09, 0, Math.PI * 2);
+    g.fill();
+    s.hills.forEach((col, i) => {
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(0, s.h);
+      for (let x = 0; x <= s.w; x += 8) {
+        const u = x / s.w;
+        g.lineTo(x, s.h * (0.5 + i * 0.14 + Math.sin(u * 5 + n * 2 + i * 1.7) * 0.07 + Math.sin(u * 13 + n + i * 2.3) * 0.025));
+      }
+      g.lineTo(s.w, s.h);
+      g.fill();
+    });
+    const img = { id: uid(), name: `${t(s.key)}.jpg`, src: c.toDataURL('image/jpeg', 0.9), format: 'JPG', w: s.w, h: s.h, status: 'ok' };
+    state.images.push(img);
+    if (fits) {
+      const [x, y, w, h] = s.at;
+      state.items.push({ id: uid(), imageId: img.id, x, y, w, h, rot: 0, z: state.nextZ++ });
+    }
+  });
+  renderLibrary();
+  if (fits) renderCanvas();
+  else applyLayout('grid');
 }
 
 document.addEventListener('DOMContentLoaded', init);

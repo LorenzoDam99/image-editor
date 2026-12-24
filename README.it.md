@@ -4,7 +4,7 @@
 
 Un editor di collage e convertitore di immagini che gira tutto nel browser. Disponi le foto su un canvas, esporta il risultato in PNG, JPG o WEBP, oppure converti singole immagini. I file non lasciano mai il tuo dispositivo.
 
-**[Provalo online](https://lorenzodam99.github.io/image-editor/)**
+**[Provalo online](https://lorenzodam99.github.io/image-editor/)**. Non hai foto a portata di mano? Clicca *Prova con un esempio*.
 
 ![Editor Immagini](docs/screenshot.jpg)
 

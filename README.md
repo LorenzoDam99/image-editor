@@ -4,7 +4,7 @@
 
 A collage maker and image converter that runs entirely in the browser. Arrange your pictures on a canvas, export the result as PNG, JPG or WEBP, or convert single images. Your files never leave your device.
 
-**[Try it online](https://lorenzodam99.github.io/image-editor/)**
+**[Try it online](https://lorenzodam99.github.io/image-editor/)**. No pictures at hand? Click *Try an example*.
 
 ![Image Editor](docs/screenshot.jpg)
 

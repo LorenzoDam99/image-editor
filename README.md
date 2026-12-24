@@ -1,51 +1,45 @@
-# Editor Immagini
+# Image Editor
 
-Un editor di collage e conversione immagini completamente client-side, senza dipendenze esterne.
+**English** · [Italiano](README.it.md)
 
-## Funzionalità
+A collage maker and image converter that runs entirely in the browser. Arrange your pictures on a canvas, export the result as PNG, JPG or WEBP, or convert single images. Your files never leave your device.
 
-**Libreria immagini (pannello sinistro)**
-- Caricamento tramite drag-and-drop o URL
-- Badge formato, dimensioni e anteprime
-- Conversione formato individuale (PNG / JPG / WEBP)
+**[Try it online](https://lorenzodam99.github.io/image-editor/)**
 
-**Canvas / Editor collage (pannello centrale)**
-- Aggiunta immagini dalla libreria con drag-and-drop
-- Strumenti di trasformazione: sposta, ridimensiona, ruota
-- Snap intelligente ai bordi e al centro del canvas
-- Rilevamento collisioni con feedback visivo
-- Modalità "Evita sovrapposizione"
-- Layout rapidi: 2 colonne, 3 colonne, griglia, libero
-- Gestione layer con tasti `[` / `]`
+![Image Editor](docs/screenshot.jpg)
 
-**Export e impostazioni (pannello destro)**
-- Preset dimensioni: 1280×720, 1920×1080, 1080×1080, 1080×1920 + personalizzato
-- Esportazione collage in PNG, JPG o WEBP
-- Controllo qualità per JPG e WEBP
-- Inspector di selezione con valori numerici editabili
+## Features
 
-## Scorciatoie da tastiera
+- **Library**: add images by drag and drop, from the file picker or from a URL, and convert any of them to PNG, JPG or WEBP
+- **Canvas**: move, resize and rotate images, with snapping to edges and centers and an optional mode that blocks overlaps
+- **Layouts**: two columns, three columns or grid, always keeping the original proportions
+- **Sizes**: 16:9, Full HD, square, vertical or custom, plus a folded A4 card preset with fold and margin guides that are never exported
+- **Precise editing**: position, size and rotation can be typed in, and layers can be reordered
+- **Export**: PNG, JPG or WEBP with adjustable quality
 
-| Tasto | Azione |
-|-------|--------|
-| Frecce | Sposta selezione di 1px |
-| Shift + Frecce | Sposta selezione di 10px |
-| `[` / `]` | Porta avanti / indietro il layer |
-| Shift + trascina | Ridimensionamento libero (senza proporzioni) |
-| Shift + ruota | Snap a 15° |
-| Canc | Rimuove elemento selezionato |
+The interface is available in English and Italian.
 
-## Utilizzo
+## Shortcuts
 
-Nessuna installazione richiesta. Apri `Editor Immagini.html` direttamente nel browser.
+| Keys | Action |
+|---|---|
+| Arrows | Move the selection by 1 px (10 px with `Shift`) |
+| Drag a corner | Resize, keeping proportions (`Shift` to resize freely) |
+| Drag the round handle | Rotate (`Shift` to snap every 15°) |
+| `PgUp` / `PgDn`, or `]` / `[` | Bring to front / send to back |
+| `Del` | Remove the selection |
 
-## Stack tecnologico
+## Run it locally
 
-- HTML5, CSS3, JavaScript vanilla (ES6+)
-- Canvas API, File API, Drag & Drop API
-- Font: IBM Plex Sans / IBM Plex Mono (Google Fonts)
-- Nessun framework, nessun bundler
+There is nothing to install or build. Clone the repository and open `index.html` in a recent browser.
 
-## Browser supportati
+```bash
+git clone https://github.com/LorenzoDam99/image-editor.git
+```
 
-Chrome, Firefox, Edge, Safari — versioni recenti.
+Written in plain HTML, CSS and JavaScript, with no libraries.
+
+## Limits
+
+- Images from a URL work only if the site that hosts them allows other pages to read them. Otherwise, save the image and load it from your computer.
+- There is no undo, and the collage is lost when the page is closed.

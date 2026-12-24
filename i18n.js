@@ -3,7 +3,7 @@ const I18N = {
   it: {
     appTitle: 'Editor Immagini', untitled: 'senza titolo', renameHint: 'Doppio clic per rinominare',
     privacy: 'tutto resta sul tuo dispositivo',
-    sourceCode: 'Codice su GitHub', trySample: 'Prova con un esempio', loadImages: 'Carica immagini dal computer',
+    sourceCode: 'Codice su GitHub', close: 'Chiudi', tabImages: 'Immagini', download: 'Scarica', toBack: 'Dietro', toFront: 'Davanti', tapToAdd: 'Tocca per scegliere le immagini', trySample: 'Prova con un esempio', loadImages: 'Carica immagini dal computer',
     sample1: 'tramonto', sample2: 'valle', sample3: 'notte', sample4: 'dune',
     library: 'Libreria', dropHere: 'Trascina qui le immagini', orBrowse: 'o clicca per sfogliare',
     urlPlaceholder: 'https://… (URL immagine)', add: 'Aggiungi',
@@ -34,7 +34,7 @@ const I18N = {
   en: {
     appTitle: 'Image Editor', untitled: 'untitled', renameHint: 'Double-click to rename',
     privacy: 'everything stays on your device',
-    sourceCode: 'Source on GitHub', trySample: 'Try an example', loadImages: 'Load images from your computer',
+    sourceCode: 'Source on GitHub', close: 'Close', tabImages: 'Images', download: 'Download', toBack: 'To back', toFront: 'To front', tapToAdd: 'Tap to choose images', trySample: 'Try an example', loadImages: 'Load images from your computer',
     sample1: 'sunset', sample2: 'valley', sample3: 'night', sample4: 'dunes',
     library: 'Library', dropHere: 'Drop images here', orBrowse: 'or click to browse',
     urlPlaceholder: 'https://… (image URL)', add: 'Add',

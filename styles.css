@@ -960,17 +960,86 @@ input, select { font-family: inherit; font-size: inherit; color: inherit; }
 
 @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: none; opacity: 1; } }
 
-/* Responsive */
+/* ============== Tocco ============== */
+.c-item, .handle { touch-action: none; }
+.c-item { -webkit-user-select: none; -webkit-touch-callout: none; }
+.with-touch { display: none; }
+@media (hover: none) {
+  .with-mouse { display: none; }
+  .with-touch { display: inline; }
+}
+@media (pointer: coarse) {
+  .handle { --size: calc(22px * var(--inv-zoom, 1)); --half: calc(-11px * var(--inv-zoom, 1)); border-radius: 50%; }
+  .handle::after { inset: calc(-10px * var(--inv-zoom, 1)); }
+  .handle.rot { --size: calc(22px * var(--inv-zoom, 1)); top: calc(-36px * var(--inv-zoom, 1)); }
+  .handle.rot::before { height: calc(14px * var(--inv-zoom, 1)); }
+}
+
+/* ============== Schermi piccoli ============== */
+.mobile-bar, .sel-bar, .sheet-close { display: none; }
 @media (max-width: 1080px) {
   .app { grid-template-columns: 240px 1fr 260px; }
 }
-@media (max-width: 860px) {
-  .app {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr auto;
-    height: calc(100vh - 48px);
+/* Telefono (anche in orizzontale) e tablet: il canvas prende tutto lo schermo, i due pannelli salgono dal basso */
+@media (max-width: 860px), (max-height: 500px) and (pointer: coarse) {
+  :root { --bar: calc(58px + env(safe-area-inset-bottom)); }
+  .crumb, .topbar .pill, .shortcuts { display: none; }
+  .gh-link { padding: 10px; margin-right: -8px; }
+  .topbar .tb-btn { padding: 9px 12px; font-size: 13px; }
+
+  .app { display: flex; flex-direction: column; height: calc(100vh - 48px - var(--bar)); height: calc(100dvh - 48px - var(--bar)); }
+  .canvas-area { flex: 1; }
+  .canvas-toolbar { overflow-x: auto; scrollbar-width: none; }
+  .canvas-toolbar > * { flex-shrink: 0; }
+  .canvas-toolbar .toggle, .canvas-toolbar .tb-btn { padding: 8px 10px; }
+  .canvas-stage { padding: 44px 14px; }
+  .canvas-stage.with-panel { align-items: flex-start; padding-top: 14px; } /* il collage resta visibile sopra al pannello */
+  .canvas-empty .sub { display: none; }
+
+  .panel, .panel.right {
+    position: fixed; left: 0; right: 0; bottom: var(--bar); z-index: 500;
+    height: 62vh; height: 62dvh;
+    border: none; border-radius: 16px 16px 0 0;
+    box-shadow: 0 -10px 40px rgba(20,20,25,0.22);
+    visibility: hidden; transform: translateY(100%);
+    transition: transform 0.2s ease, visibility 0.2s;
   }
-  .panel { border-right: none; border-bottom: 1px solid var(--border); max-height: 38vh; }
-  .panel.right { border-left: none; border-top: 1px solid var(--border); border-bottom: none; max-height: 40vh; }
-  .canvas-stage { padding: 16px; }
+  .panel.open { visibility: visible; transform: none; }
+  .panel-header { height: 48px; padding-right: 4px; }
+  .panel-header .count { margin-left: auto; }
+  .sheet-close { display: grid; place-items: center; width: 44px; height: 44px; border: none; background: none; color: var(--text-2); }
+
+  .mobile-bar {
+    display: flex; gap: 6px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 600;
+    height: var(--bar); padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 1px solid var(--border);
+  }
+  .mobile-bar button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: none; border-radius: var(--r-lg); background: none; color: var(--text-2); font-size: 12px; font-weight: 500; }
+  .mobile-bar button.on { background: var(--accent-soft); color: var(--accent); }
+  .mobile-bar button.go { background: var(--text); color: var(--surface); }
+
+  .sel-bar:not([hidden]) {
+    display: flex; gap: 2px; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--bar) + 10px); z-index: 400;
+    padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-md);
+  }
+  .sel-bar button { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px; border: none; border-radius: 8px; background: none; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .sel-bar button.danger { color: var(--danger); }
+
+  /* sotto i 16px iOS ingrandisce la pagina quando si tocca un campo */
+  .field input:not([type=range]), .kv input, .url-row input, .crumb-input { font-size: 16px; }
+  .kv input { padding: 9px 8px; }
+  .card .actions button { padding: 11px 2px; }
+  .insp-preset { padding: 9px 10px; }
+  .format-tab { padding: 11px; }
+  .panel-foot .btn { display: none; } /* "Scarica" è già nella barra in basso */
+  .modal .btn, .url-row .btn { min-height: 44px; }
+  .layer-row .lyr-btn { min-width: 40px; min-height: 40px; font-size: 15px; }
+  .modal-head .close { min-width: 44px; min-height: 44px; }
+  .toasts { bottom: calc(var(--bar) + 66px); width: max-content; }
+}
+@media (max-height: 500px) and (pointer: coarse) {
+  .canvas-stage { padding: 38px 14px 24px; }
+}
+@media (min-width: 521px) and (max-width: 860px), (max-height: 500px) and (pointer: coarse) {
+  .lib-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }

@@ -17,7 +17,7 @@ Un editor di collage e convertitore di immagini che gira tutto nel browser. Disp
 - **Modifica precisa**: posizione, dimensione e rotazione si possono scrivere come numeri e i livelli si possono riordinare
 - **Esportazione**: PNG, JPG o WEBP con qualità regolabile
 
-L'interfaccia è disponibile in italiano e in inglese.
+Funziona con mouse, tastiera e tocco, su computer, tablet e telefono. L'interfaccia è disponibile in italiano e in inglese.
 
 ## Scorciatoie
 

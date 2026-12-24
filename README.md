@@ -17,7 +17,7 @@ A collage maker and image converter that runs entirely in the browser. Arrange y
 - **Precise editing**: position, size and rotation can be typed in, and layers can be reordered
 - **Export**: PNG, JPG or WEBP with adjustable quality
 
-The interface is available in English and Italian.
+It works with mouse, keyboard and touch, on computers, tablets and phones. The interface is available in English and Italian.
 
 ## Shortcuts
 

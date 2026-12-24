@@ -155,7 +155,7 @@ function renderLibrary() {
       b.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const act = b.dataset.act;
-        if (act === 'add') addToCanvas(img.id);
+        if (act === 'add') { addToCanvas(img.id); openPanel(null); }
         else if (act === 'remove') removeImage(img.id);
         else if (act === 'convert') openConvertModal(img.id);
       });
@@ -177,8 +177,9 @@ function renderCanvas() {
   const wrap = $('#canvasWrap');
   // Compute display scale to fit stage
   const stage = $('#stage');
-  const stageW = stage.clientWidth - 56;
-  const stageH = stage.clientHeight - 56;
+  const pad = getComputedStyle(stage);
+  const stageW = stage.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+  const stageH = stage.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
   const sX = stageW / state.canvas.w;
   const sY = stageH / state.canvas.h;
   const s = Math.min(1, sX, sY);
@@ -229,6 +230,7 @@ function renderSelection() {
   const layer = $('#selLayer');
   layer.innerHTML = '';
   const it = state.items.find(i => i.id === state.selectedId);
+  $('#selBar').hidden = !it;
   if (!it) return;
   const box = document.createElement('div');
   box.className = 'sel-box';
@@ -237,7 +239,8 @@ function renderSelection() {
   layer.appendChild(box);
   updateItemEl(it);
   box.querySelectorAll('.handle').forEach(h => {
-    h.addEventListener('mousedown', (e) => {
+    h.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary) return; // secondo dito
       e.stopPropagation();
       e.preventDefault();
       const type = h.dataset.h;
@@ -303,10 +306,14 @@ function clamp(v, mi, ma) { return Math.max(mi, Math.min(ma, v)); }
 
 // ---------- Item drag / resize / rotate ----------
 function bindItem(el, it) {
-  el.addEventListener('mousedown', (e) => {
+  el.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary) return;
     e.preventDefault();
     state.selectedId = it.id;
-    renderCanvas();
+    // Non si ridisegna il canvas: togliere l'elemento sotto al dito interromperebbe il trascinamento
+    renderSelection();
+    renderInspector();
+    renderLayers();
     startDrag(e, it);
   });
 }
@@ -315,6 +322,21 @@ function getStagePoint(e) {
   const rect = $('#canvas').getBoundingClientRect();
   const z = state.zoom;
   return { x: (e.clientX - rect.left) / z, y: (e.clientY - rect.top) / z };
+}
+
+// Mouse, dito e penna: chiama move finché non si rilascia (o il sistema interrompe il gesto), poi up
+function trackPointer(move, up) {
+  const onMove = (e) => { if (e.isPrimary) move(e); };
+  const end = (e) => {
+    if (!e.isPrimary) return;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', end);
+    window.removeEventListener('pointercancel', end);
+    up();
+  };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
 }
 
 function startDrag(e, it) {
@@ -334,8 +356,6 @@ function startDrag(e, it) {
     showDimLabel(it);
   };
   const up = () => {
-    window.removeEventListener('mousemove', move);
-    window.removeEventListener('mouseup', up);
     clearGuides();
     clearDimLabel();
     // resolve invalid placement if anti-overlap
@@ -350,8 +370,7 @@ function startDrag(e, it) {
     document.querySelectorAll('.c-item.invalid').forEach(e => e.classList.remove('invalid'));
     renderInspector();
   };
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', up);
+  trackPointer(move, up);
 }
 
 function startResize(e, it, corner) {
@@ -382,13 +401,10 @@ function startResize(e, it, corner) {
     showDimLabel(it);
   };
   const up = () => {
-    window.removeEventListener('mousemove', move);
-    window.removeEventListener('mouseup', up);
     clearDimLabel();
     renderInspector();
   };
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', up);
+  trackPointer(move, up);
 }
 
 function startRotate(e, it) {
@@ -406,13 +422,10 @@ function startRotate(e, it) {
     showDimLabel(it);
   };
   const up = () => {
-    window.removeEventListener('mousemove', move);
-    window.removeEventListener('mouseup', up);
     clearDimLabel();
     renderInspector();
   };
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', up);
+  trackPointer(move, up);
 }
 
 function updateItemEl(it) {
@@ -601,6 +614,14 @@ function renderInspector() {
   });
 }
 
+function toFront(it) { it.z = state.nextZ++; renderCanvas(); }
+function toBack(it) { it.z = Math.min(...state.items.map(i => i.z)) - 1; renderCanvas(); }
+function removeItem(it) {
+  state.items = state.items.filter(i => i.id !== it.id);
+  if (state.selectedId === it.id) state.selectedId = null;
+  renderCanvas();
+}
+
 function renderLayers() {
   const list = $('#layerList');
   list.innerHTML = '';
@@ -628,17 +649,9 @@ function renderLayers() {
     row.querySelectorAll('button').forEach(b => {
       b.addEventListener('click', () => {
         const act = b.dataset.act;
-        if (act === 'up') { it.z = state.nextZ++; renderCanvas(); }
-        else if (act === 'dn') {
-          const minZ = Math.min(...state.items.map(i => i.z));
-          it.z = minZ - 1;
-          renderCanvas();
-        }
-        else if (act === 'del') {
-          state.items = state.items.filter(i => i.id !== it.id);
-          if (state.selectedId === it.id) state.selectedId = null;
-          renderCanvas();
-        }
+        if (act === 'up') toFront(it);
+        else if (act === 'dn') toBack(it);
+        else if (act === 'del') removeItem(it);
       });
     });
     list.appendChild(row);
@@ -714,9 +727,8 @@ async function exportCanvas() {
 
     const fmt = state.exportFormat;
     const mime = fmt === 'png' ? 'image/png' : fmt === 'jpg' ? 'image/jpeg' : 'image/webp';
-    const data = canvas.toDataURL(mime, fmt === 'png' ? undefined : state.exportQuality);
     const baseName = (state.projectName || 'collage').replace(/[\\/:*?"<>|]/g, '_');
-    downloadDataURL(data, `${baseName}-${state.canvas.w}x${state.canvas.h}.${fmt}`);
+    await downloadCanvas(canvas, mime, state.exportQuality, `${baseName}-${state.canvas.w}x${state.canvas.h}.${fmt}`);
     toast(t('exported'), 'ok');
   } catch (err) {
     console.error('exportCanvas error:', err);
@@ -733,13 +745,18 @@ function loadImg(src) {
   });
 }
 
-function downloadDataURL(data, filename) {
+// Come file e non come data URL: sui telefoni le immagini grandi non partirebbero
+async function downloadCanvas(canvas, mime, quality, filename) {
+  const blob = await new Promise(res => canvas.toBlob(res, mime, quality));
+  if (!blob) throw new Error(`${canvas.width}×${canvas.height}`);
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = data;
+  a.href = url;
   a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 // ---------- Conversion modal ----------
@@ -780,15 +797,24 @@ async function doConvert() {
     }
     ctx.drawImage(el, 0, 0);
     const mime = state.convFormat === 'png' ? 'image/png' : state.convFormat === 'jpg' ? 'image/jpeg' : 'image/webp';
-    const data = c.toDataURL(mime, state.convFormat === 'png' ? undefined : state.convQuality);
     const base = img.name.replace(/\.[^.]+$/, '');
-    downloadDataURL(data, `${base}.${state.convFormat}`);
+    await downloadCanvas(c, mime, state.convQuality, `${base}.${state.convFormat}`);
     toast(`${img.name} → ${state.convFormat.toUpperCase()}`, 'ok');
     closeConvertModal();
   } catch (err) {
     console.error('doConvert error:', err);
     toast(t('convertError'), 'error');
   }
+}
+
+// Apre un pannello ('left' o 'right') e chiude l'altro; null li chiude entrambi.
+// Su computer i pannelli sono sempre visibili e la classe non ha effetto.
+function openPanel(side) {
+  for (const s of ['left', 'right']) {
+    $(`.panel.${s}`).classList.toggle('open', s === side);
+    $(`[data-open-panel="${s}"]`).classList.toggle('on', s === side);
+  }
+  $('#stage').classList.toggle('with-panel', !!side);
 }
 
 // ---------- Bindings ----------
@@ -848,7 +874,7 @@ function init() {
   });
 
   // Click canvas blank → deselect
-  stage.addEventListener('mousedown', (e) => {
+  stage.addEventListener('pointerdown', (e) => {
     if (!e.target.closest('.c-item, .canvas-empty .btn')) {
       state.selectedId = null;
       renderCanvas();
@@ -881,7 +907,7 @@ function init() {
 
   // Layouts
   $$('.layout-card').forEach(c => {
-    c.addEventListener('click', () => applyLayout(c.dataset.layout));
+    c.addEventListener('click', () => { applyLayout(c.dataset.layout); openPanel(null); });
   });
 
   // Toolbar toggles
@@ -918,6 +944,18 @@ function init() {
     renderCanvas();
   });
 
+  // Telefono e tablet: barra in basso, pannelli e azioni sull'immagine selezionata
+  $$('[data-open-panel]').forEach(btn => btn.addEventListener('click', () => {
+    const side = btn.dataset.openPanel;
+    openPanel($(`.panel.${side}`).classList.contains('open') ? null : side);
+  }));
+  $$('[data-close-panel]').forEach(btn => btn.addEventListener('click', () => openPanel(null)));
+  $('#mobileExport').addEventListener('click', () => { openPanel(null); exportCanvas(); });
+  $$('#selBar button').forEach(btn => btn.addEventListener('click', () => {
+    const it = state.items.find(i => i.id === state.selectedId);
+    if (it) ({ back: toBack, front: toFront, del: removeItem })[btn.dataset.sel](it);
+  }));
+
   // Convert modal
   $('#convClose').addEventListener('click', closeConvertModal);
   $('#convCancel').addEventListener('click', closeConvertModal);
@@ -950,16 +988,11 @@ function init() {
     else if (e.key === 'ArrowUp') { sel.y -= step; updateItemEl(sel); renderInspector(); e.preventDefault(); }
     else if (e.key === 'ArrowDown') { sel.y += step; updateItemEl(sel); renderInspector(); e.preventDefault(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') {
-      state.items = state.items.filter(i => i.id !== sel.id);
-      state.selectedId = null;
-      renderCanvas();
+      removeItem(sel);
       e.preventDefault();
     }
-    else if (e.key === ']' || e.key === 'PageUp') { sel.z = state.nextZ++; renderCanvas(); e.preventDefault(); }
-    else if (e.key === '[' || e.key === 'PageDown') {
-      const minZ = Math.min(...state.items.map(i => i.z));
-      sel.z = minZ - 1; renderCanvas(); e.preventDefault();
-    }
+    else if (e.key === ']' || e.key === 'PageUp') { toFront(sel); e.preventDefault(); }
+    else if (e.key === '[' || e.key === 'PageDown') { toBack(sel); e.preventDefault(); }
   });
 
   // Nome del progetto: doppio clic per cambiarlo, Esc per annullare

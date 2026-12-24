@@ -42,13 +42,14 @@
     <div class="panel-header">
       <h2 data-i18n="library">Libreria</h2>
       <span class="count"><span id="libCount">0</span> img</span>
+      <button class="sheet-close" data-close-panel data-i18n-aria-label="close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="panel-body">
       <div class="lib-actions">
         <div class="drop-zone" id="dropZone" role="button" tabindex="0" data-i18n-aria-label="loadImages">
           <div class="ico"></div>
-          <div class="label" data-i18n="dropHere">Trascina qui le immagini</div>
-          <div class="hint" data-i18n="orBrowse">o clicca per sfogliare</div>
+          <div class="label"><span class="with-mouse" data-i18n="dropHere">Trascina qui le immagini</span><span class="with-touch" data-i18n="tapToAdd">Tocca per scegliere le immagini</span></div>
+          <div class="hint with-mouse" data-i18n="orBrowse">o clicca per sfogliare</div>
           <input type="file" id="fileInput" accept="image/*" multiple hidden>
         </div>
         <div class="url-row">
@@ -98,7 +99,8 @@
   <!-- ============ RIGHT: Settings ============ -->
   <aside class="panel right" data-screen-label="03 Settings">
     <div class="panel-header">
-      <h2 data-i18n="exportPanel">Esporta · Converti</h2>
+      <h2 data-i18n="exportPanel">Impostazioni</h2>
+      <button class="sheet-close" data-close-panel data-i18n-aria-label="close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="panel-body" style="padding:0;">
 
@@ -167,7 +169,7 @@
       </div>
 
       <!-- Shortcuts -->
-      <div class="section" style="background:var(--surface-2); border-bottom:none;">
+      <div class="section shortcuts" style="background:var(--surface-2); border-bottom:none;">
         <h3 data-i18n="shortcuts">Scorciatoie</h3>
         <div style="display:grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size:12px; color: var(--text-2);">
           <span style="font-family:var(--font-mono);">↑↓←→</span><span data-i18n="sMove">sposta · Shift = 10px</span>
@@ -197,6 +199,18 @@
   </aside>
 
 </div>
+
+<!-- ============ Solo telefono e tablet ============ -->
+<div class="sel-bar" id="selBar" hidden>
+  <button data-sel="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span data-i18n="toBack">Dietro</span></button>
+  <button data-sel="front"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span data-i18n="toFront">Davanti</span></button>
+  <button data-sel="del" class="danger" data-i18n-aria-label="del"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+</div>
+<nav class="mobile-bar">
+  <button data-open-panel="left"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span data-i18n="tabImages">Immagini</span></button>
+  <button data-open-panel="right"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg><span data-i18n="exportPanel">Impostazioni</span></button>
+  <button class="go" id="mobileExport"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span data-i18n="download">Scarica</span></button>
+</nav>
 
 <!-- ============ Conversion Modal ============ -->
 <div class="modal-bg hidden" id="convModal">

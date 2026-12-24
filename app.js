@@ -11,11 +11,11 @@ const state = {
   fold: null,          // 'card' = A4 piegato: guide di piega visibili solo nell'editor
   exportFormat: 'png',
   exportQuality: 0.92,
-  showGrid: true,
   snap: true,
   noOverlap: false,
   zoom: 1,
   nextZ: 1,
+  projectName: '',     // vuoto = senza titolo
   convertingId: null,
   convFormat: 'png',
   convQuality: 0.92,
@@ -25,23 +25,24 @@ const $ = (s, p=document) => p.querySelector(s);
 const $$ = (s, p=document) => [...p.querySelectorAll(s)];
 
 const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 // ---------- Toast ----------
 function toast(msg, type='') {
   const el = document.createElement('div');
   el.className = 'toast ' + type;
   const ic = type === 'error' ? '!' : type === 'warn' ? '!' : type === 'ok' ? '✓' : 'i';
-  el.innerHTML = `<span class="icon">${ic}</span><span>${msg}</span>`;
+  el.innerHTML = `<span class="icon">${ic}</span><span>${esc(msg)}</span>`;
   $('#toasts').appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(20px)'; el.style.transition = 'all 0.2s'; }, 2400);
-  setTimeout(() => el.remove(), 2700);
+  const ms = Math.max(2400, String(msg).length * 55); // i messaggi lunghi restano di più
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(20px)'; el.style.transition = 'all 0.2s'; }, ms);
+  setTimeout(() => el.remove(), ms + 300);
 }
 
 // ---------- Image loading ----------
 function loadImageMeta(src) {
   return new Promise((res, rej) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.onload = () => res({ w: img.naturalWidth, h: img.naturalHeight });
     img.onerror = rej;
     img.src = src;
@@ -59,7 +60,7 @@ function detectFormat(name, src) {
 
 async function addImageFromFile(file) {
   if (!file.type.startsWith('image/')) {
-    toast(`"${file.name}" non è un'immagine`, 'error');
+    toast(t('notImage', { name: file.name }), 'error');
     return;
   }
   const id = uid();
@@ -77,7 +78,7 @@ async function addImageFromFile(file) {
     } catch {
       placeholder.status = 'error';
       renderLibrary();
-      toast(`Errore caricamento ${file.name}`, 'error');
+      toast(t('loadError', { name: file.name }), 'error');
     }
   };
   reader.onerror = () => {
@@ -87,35 +88,24 @@ async function addImageFromFile(file) {
   reader.readAsDataURL(file);
 }
 
+// L'immagine viene scaricata subito dal browser, senza servizi intermedi: da qui
+// in poi è un file locale come gli altri e si può sempre esportare.
 async function addImageFromUrl(url) {
   if (!url) return;
-  if (!/^https?:\/\//i.test(url) && !url.startsWith('data:')) {
-    toast('URL non valido', 'error'); return;
-  }
-  const id = uid();
-  const name = url.split('/').pop().split('?')[0] || 'remote-image';
-  const placeholder = { id, name, src: url, format: detectFormat(name, url), w: 0, h: 0, status: 'loading' };
-  state.images.push(placeholder);
-  renderLibrary();
+  if (!/^(https?:\/\/|data:image\/)/i.test(url)) { toast(t('badUrl'), 'error'); return; }
   try {
-    const meta = await loadImageMetaUrl(url);
-    Object.assign(placeholder, { w: meta.w, h: meta.h, status: 'ok' });
-    renderLibrary();
-  } catch {
-    placeholder.status = 'error';
-    renderLibrary();
-    toast('Impossibile caricare l\'URL (link non raggiungibile o non valido)', 'error');
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const blob = await resp.blob();
+    if (!blob.type.startsWith('image/')) throw new Error(blob.type || 'tipo sconosciuto');
+    const ext = blob.type.split('/')[1].split('+')[0].replace('jpeg', 'jpg');
+    let name = url.startsWith('data:') ? '' : decodeURIComponent(new URL(url).pathname.split('/').pop());
+    if (!/\.\w{2,5}$/.test(name)) name = `${name || 'immagine'}.${ext}`;
+    addImageFromFile(new File([blob], name, { type: blob.type }));
+  } catch (err) {
+    console.warn('URL non utilizzabile:', err);
+    toast(t('urlBlocked'), 'error');
   }
-}
-
-function loadImageMetaUrl(src) {
-  return new Promise((res, rej) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => res({ w: img.naturalWidth, h: img.naturalHeight });
-    img.onerror = rej;
-    img.src = src;
-  });
 }
 
 // ---------- Library render ----------
@@ -142,13 +132,13 @@ function renderLibrary() {
         ${img.status === 'ok' ? `<img src="${img.src}" alt="">` : ''}
       </div>
       <div class="meta">
-        <div class="name" title="${img.name}">${img.name}</div>
+        <div class="name" title="${esc(img.name)}">${esc(img.name)}</div>
         <div class="dims">${img.w && img.h ? `${img.w}×${img.h}` : '—'}</div>
       </div>
       <div class="actions">
-        <button class="primary" data-act="add" title="Aggiungi al collage">+ canvas</button>
-        <button data-act="convert" title="Converti formato">convert</button>
-        <button class="danger" data-act="remove" title="Rimuovi">✕</button>
+        <button class="primary" data-act="add" title="${t('toCanvasHint')}">${t('toCanvas')}</button>
+        <button data-act="convert" title="${t('convertHint')}">${t('convert')}</button>
+        <button class="danger" data-act="remove" title="${t('remove')}">✕</button>
       </div>
     `;
     grid.appendChild(card);
@@ -252,13 +242,13 @@ function renderFoldGuides() {
   el.className = 'fold-guides';
   el.innerHTML = `
     <div class="fg-back"></div>
-    <div class="fg-label" style="left:${m/2}px; top:${m/2}px;">Retro · resta bianco (dietro la piega 1)</div>
+    <div class="fg-label" style="left:${m/2}px; top:${m/2}px;">${t('foldBack')}</div>
     <div class="fg-fold v"></div>
     <div class="fg-fold h"></div>
     <div class="fg-safe" style="left:${w/2 + m}px; top:${m}px; width:${w/2 - 2*m}px; height:${h - 2*m}px;"></div>
-    <div class="fg-label" style="left:${w/2 + m/2}px; top:${m/4}px;">Fronte · margine sicuro 1 cm</div>
-    <div class="fg-label" style="right:${m/2}px; top:calc(50% + ${m/4}px);">Piega 2 · si apre qui (evita volti e testo)</div>
-    <div class="fg-label" style="left:calc(50% + ${m/4}px); bottom:${m/2}px;">Piega 1 · resta chiusa</div>
+    <div class="fg-label" style="left:${w/2 + m/2}px; top:${m/4}px;">${t('foldFront')}</div>
+    <div class="fg-label" style="right:${m/2}px; top:calc(50% + ${m/4}px);">${t('fold2')}</div>
+    <div class="fg-label" style="left:calc(50% + ${m/4}px); bottom:${m/2}px;">${t('fold1')}</div>
   `;
   canvas.appendChild(el);
 }
@@ -347,7 +337,7 @@ function startDrag(e, it) {
       // revert
       it.x = sx; it.y = sy;
       updateItemEl(it);
-      toast('Posizione non valida: sovrapposizione bloccata', 'warn');
+      toast(t('overlapBlocked'), 'warn');
     }
     // clear collide flag
     document.querySelectorAll('.c-item.collide').forEach(e => e.classList.remove('collide'));
@@ -563,7 +553,7 @@ function renderInspector() {
   const sel = state.items.find(i => i.id === state.selectedId);
   if (!sel) {
     insp.className = 'inspector empty';
-    insp.innerHTML = 'Nessuna selezione · clicca un\'immagine sul canvas';
+    insp.textContent = t('noSelection');
     return;
   }
   insp.className = 'inspector';
@@ -582,7 +572,7 @@ function renderInspector() {
       <input type="number" data-k="h" value="${sel.h}">
     </div>
     <div class="kv">
-      <label>rot</label>
+      <label>${t('rotShort')}</label>
       <input type="number" data-k="rot" value="${sel.rot}" style="grid-column: span 2;">
     </div>
   `;
@@ -607,7 +597,7 @@ function renderLayers() {
   const list = $('#layerList');
   list.innerHTML = '';
   if (state.items.length === 0) {
-    list.innerHTML = '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-3);text-align:center;padding:8px;">— vuoto —</div>';
+    list.innerHTML = `<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-3);text-align:center;padding:8px;">${t('noLayers')}</div>`;
     return;
   }
   for (const it of [...state.items].sort((a,b) => b.z - a.z)) {
@@ -617,10 +607,10 @@ function renderLayers() {
     row.className = 'layer-row' + (it.id === state.selectedId ? ' selected' : '');
     row.innerHTML = `
       <div class="thumb-tiny"><img src="${img.src}"></div>
-      <span class="name">${img.name}</span>
-      <button class="lyr-btn" data-act="up" title="Su">↑</button>
-      <button class="lyr-btn" data-act="dn" title="Giù">↓</button>
-      <button class="lyr-btn" data-act="del" title="Elimina">✕</button>
+      <span class="name">${esc(img.name)}</span>
+      <button class="lyr-btn" data-act="up" title="${t('up')}">↑</button>
+      <button class="lyr-btn" data-act="dn" title="${t('down')}">↓</button>
+      <button class="lyr-btn" data-act="del" title="${t('del')}">✕</button>
     `;
     row.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
@@ -650,8 +640,7 @@ function renderLayers() {
 // ---------- Quick layouts ----------
 function applyLayout(kind) {
   const okImgs = state.images.filter(i => i.status === 'ok');
-  if (kind === 'free') return;
-  if (okImgs.length < 1) { toast('Aggiungi prima delle immagini', 'warn'); return; }
+  if (okImgs.length < 1) { toast(t('addFirst'), 'warn'); return; }
   state.items = [];
   state.selectedId = null;
   const W = state.canvas.w, H = state.canvas.h;
@@ -677,20 +666,24 @@ function applyLayout(kind) {
   okImgs.forEach((img, i) => {
     const cell = cells[i];
     if (!cell) return;
+    // Intera e centrata nella cella: le proporzioni della foto non cambiano
+    const k = Math.min(cell.w / img.w, cell.h / img.h);
+    const w = img.w * k, h = img.h * k;
     state.items.push({
       id: uid(), imageId: img.id,
-      x: Math.round(cell.x), y: Math.round(cell.y),
-      w: Math.round(cell.w), h: Math.round(cell.h),
+      x: Math.round(cell.x + (cell.w - w) / 2), y: Math.round(cell.y + (cell.h - h) / 2),
+      w: Math.round(w), h: Math.round(h),
       rot: 0, z: state.nextZ++,
     });
   });
+  if (okImgs.length > cells.length) toast(t('layoutPartial', { used: cells.length, total: okImgs.length }));
   renderCanvas();
 }
 
 // ---------- Export ----------
 async function exportCanvas() {
-  if (state.items.length === 0) { toast('Canvas vuoto', 'warn'); return; }
-  toast('Esportazione in corso…');
+  if (state.items.length === 0) { toast(t('canvasIsEmpty'), 'warn'); return; }
+  toast(t('exporting'));
   try {
     const canvas = document.createElement('canvas');
     canvas.width = state.canvas.w;
@@ -713,24 +706,17 @@ async function exportCanvas() {
 
     const fmt = state.exportFormat;
     const mime = fmt === 'png' ? 'image/png' : fmt === 'jpg' ? 'image/jpeg' : 'image/webp';
-    let data;
-    try {
-      data = canvas.toDataURL(mime, fmt === 'png' ? undefined : state.exportQuality);
-    } catch {
-      toast('Export bloccato: una o più immagini da URL esterno non sono esportabili (CORS). Usa file locali.', 'warn');
-      return;
-    }
-    const projectName = ($('#crumbName').textContent.trim() || 'collage').replace(/[\\/:*?"<>|]/g, '_');
-    const baseName = projectName === 'untitled' ? 'collage' : projectName;
+    const data = canvas.toDataURL(mime, fmt === 'png' ? undefined : state.exportQuality);
+    const baseName = (state.projectName || 'collage').replace(/[\\/:*?"<>|]/g, '_');
     downloadDataURL(data, `${baseName}-${state.canvas.w}x${state.canvas.h}.${fmt}`);
-    toast('Collage esportato', 'ok');
+    toast(t('exported'), 'ok');
   } catch (err) {
     console.error('exportCanvas error:', err);
-    toast('Errore durante l\'export: ' + (err.message || err), 'error');
+    toast(t('exportError', { msg: err.message || err }), 'error');
   }
 }
 
-function loadImgElement(src) {
+function loadImg(src) {
   return new Promise((res, rej) => {
     const i = new Image();
     i.onload = () => res(i);
@@ -739,33 +725,6 @@ function loadImgElement(src) {
   });
 }
 
-async function loadImg(src) {
-  // data URL e blob sono già locali, nessun problema CORS
-  if (src.startsWith('data:') || src.startsWith('blob:')) {
-    return loadImgElement(src);
-  }
-
-  // Per URL esterni: scarica tramite proxy CORS → blob URL locale
-  // così il canvas non viene "contaminato"
-  const proxies = [
-    `https://corsproxy.io/?${encodeURIComponent(src)}`,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(src)}`,
-  ];
-  for (const proxy of proxies) {
-    try {
-      const resp = await fetch(proxy);
-      if (!resp.ok) continue;
-      const blob = await resp.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const img = await loadImgElement(blobUrl);
-      URL.revokeObjectURL(blobUrl);
-      return img;
-    } catch { /* prova il prossimo */ }
-  }
-
-  // Ultimo tentativo diretto (potrebbe taintare il canvas)
-  return loadImgElement(src);
-}
 function downloadDataURL(data, filename) {
   const a = document.createElement('a');
   a.href = data;
@@ -789,7 +748,8 @@ function openConvertModal(id) {
   $('#convModal').classList.remove('hidden');
 }
 function updateConvUI() {
-  $$('.format-tab').forEach(t => t.classList.toggle('active', t.dataset.fmt === state.convFormat));
+  $$('[data-target="convert"] .format-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.fmt === state.convFormat));
+  $('#convDest').textContent = state.convFormat.toUpperCase();
   $('#convQualityRow').style.display = state.convFormat === 'png' ? 'none' : '';
   $('#convQVal').textContent = Math.round(state.convQuality * 100) + '%';
   $('#convQ').value = state.convQuality;
@@ -801,24 +761,25 @@ function closeConvertModal() {
 async function doConvert() {
   const img = state.images.find(i => i.id === state.convertingId);
   if (!img) return;
-  const el = await loadImg(img.src);
-  const c = document.createElement('canvas');
-  c.width = el.naturalWidth; c.height = el.naturalHeight;
-  const ctx = c.getContext('2d');
-  if (state.convFormat !== 'png') {
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0,0,c.width,c.height);
-  }
-  ctx.drawImage(el, 0, 0);
-  const mime = state.convFormat === 'png' ? 'image/png' : state.convFormat === 'jpg' ? 'image/jpeg' : 'image/webp';
   try {
+    const el = await loadImg(img.src);
+    const c = document.createElement('canvas');
+    c.width = el.naturalWidth; c.height = el.naturalHeight;
+    const ctx = c.getContext('2d');
+    if (state.convFormat === 'jpg') { // il JPG non ha trasparenza
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0,0,c.width,c.height);
+    }
+    ctx.drawImage(el, 0, 0);
+    const mime = state.convFormat === 'png' ? 'image/png' : state.convFormat === 'jpg' ? 'image/jpeg' : 'image/webp';
     const data = c.toDataURL(mime, state.convFormat === 'png' ? undefined : state.convQuality);
     const base = img.name.replace(/\.[^.]+$/, '');
     downloadDataURL(data, `${base}.${state.convFormat}`);
     toast(`${img.name} → ${state.convFormat.toUpperCase()}`, 'ok');
     closeConvertModal();
-  } catch {
-    toast('Conversione bloccata: il server non permette l\'accesso all\'immagine (CORS).', 'warn');
+  } catch (err) {
+    console.error('doConvert error:', err);
+    toast(t('convertError'), 'error');
   }
 }
 
@@ -918,22 +879,19 @@ function init() {
   $('#overlapToggle').addEventListener('click', () => {
     state.noOverlap = !state.noOverlap;
     $('#overlapToggle').classList.toggle('on', state.noOverlap);
-    toast(state.noOverlap ? 'Modalità: evita sovrapposizione' : 'Modalità: consenti sovrapposizione');
+    toast(t(state.noOverlap ? 'overlapOff' : 'overlapOn'));
   });
 
   // Export
-  $$('.format-tab[data-fmt]').forEach(t => {
-    t.addEventListener('click', () => {
-      const target = t.closest('.format-tabs').dataset.target;
-      if (target === 'export') {
-        state.exportFormat = t.dataset.fmt;
-        $('#expTabs .format-tab').forEach(x => x.classList.toggle('active', x === t));
-        $('#expQualityRow').style.display = t.dataset.fmt === 'png' ? 'none' : '';
-      } else {
-        state.convFormat = t.dataset.fmt;
-        updateConvUI();
-      }
+  $$('#expTabs .format-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      state.exportFormat = tab.dataset.fmt;
+      $$('#expTabs .format-tab').forEach(x => x.classList.toggle('active', x === tab));
+      $('#expQualityRow').style.display = tab.dataset.fmt === 'png' ? 'none' : '';
     });
+  });
+  $$('[data-target="convert"] .format-tab').forEach(tab => {
+    tab.addEventListener('click', () => { state.convFormat = tab.dataset.fmt; updateConvUI(); });
   });
   $('#expQ').addEventListener('input', () => {
     state.exportQuality = parseFloat($('#expQ').value);
@@ -968,7 +926,7 @@ function init() {
         const now = Date.now();
         if (now - _noSelToastAt > 2500) {
           _noSelToastAt = now;
-          toast('Clicca prima un\'immagine sul canvas per selezionarla', 'warn');
+          toast(t('selectFirst'), 'warn');
         }
       }
       return;
@@ -991,94 +949,44 @@ function init() {
     }
   });
 
-  // Rename project (doppio clic su "untitled")
+  // Nome del progetto: doppio clic per cambiarlo, Esc per annullare
   const crumbName = $('#crumbName');
+  const showProjectName = () => { crumbName.textContent = state.projectName || t('untitled'); };
+  showProjectName();
   crumbName.addEventListener('dblclick', () => {
     const inp = document.createElement('input');
     inp.className = 'crumb-input';
     inp.type = 'text';
-    inp.value = crumbName.textContent;
+    inp.value = state.projectName;
+    inp.placeholder = t('untitled');
     crumbName.classList.add('editing');
     crumbName.insertAdjacentElement('afterend', inp);
     inp.focus();
     inp.select();
-    const save = () => {
-      const v = inp.value.trim() || 'untitled';
-      crumbName.textContent = v;
+    let closed = false; // togliere il campo fa scattare anche "blur"
+    const close = (save) => {
+      if (closed) return;
+      closed = true;
+      if (save) state.projectName = inp.value.trim();
+      showProjectName();
       crumbName.classList.remove('editing');
       inp.remove();
     };
-    inp.addEventListener('blur', save);
+    inp.addEventListener('blur', () => close(true));
     inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { save(); e.preventDefault(); }
-      if (e.key === 'Escape') { crumbName.classList.remove('editing'); inp.remove(); }
+      if (e.key === 'Enter') { close(true); e.preventDefault(); }
+      if (e.key === 'Escape') close(false);
       e.stopPropagation();
     });
   });
 
+  window.addEventListener('langchange', () => { showProjectName(); renderLibrary(); renderCanvas(); });
+
   // Resize
   window.addEventListener('resize', () => renderCanvas());
 
-  // Seed demo placeholders
-  seedDemo();
-
   renderLibrary();
   renderCanvas();
-}
-
-// ---------- Demo seed ----------
-function seedDemo() {
-  const demos = [
-    { name: 'mountain.jpg', color1: '#7C8FA8', color2: '#4A5A6E', shape: 'mtn', w: 1600, h: 1067 },
-    { name: 'gradient-warm.webp', color1: '#E8A87C', color2: '#C38D9E', shape: 'grad', w: 1200, h: 1200 },
-    { name: 'studio.png', color1: '#2C2C2E', color2: '#1A1A1C', shape: 'frame', w: 1920, h: 1080 },
-    { name: 'leaves.jpg', color1: '#7A8C5C', color2: '#4F6B3F', shape: 'pattern', w: 1400, h: 933 },
-  ];
-  demos.forEach(d => {
-    const c = document.createElement('canvas');
-    c.width = d.w; c.height = d.h;
-    const ctx = c.getContext('2d');
-    const g = ctx.createLinearGradient(0, 0, d.w, d.h);
-    g.addColorStop(0, d.color1);
-    g.addColorStop(1, d.color2);
-    ctx.fillStyle = g;
-    ctx.fillRect(0,0,d.w,d.h);
-    if (d.shape === 'mtn') {
-      ctx.fillStyle = 'rgba(0,0,0,0.25)';
-      ctx.beginPath();
-      ctx.moveTo(0, d.h);
-      ctx.lineTo(d.w*0.3, d.h*0.4);
-      ctx.lineTo(d.w*0.55, d.h*0.65);
-      ctx.lineTo(d.w*0.75, d.h*0.3);
-      ctx.lineTo(d.w, d.h*0.55);
-      ctx.lineTo(d.w, d.h);
-      ctx.closePath();
-      ctx.fill();
-    } else if (d.shape === 'frame') {
-      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(40, 40, d.w-80, d.h-80);
-    } else if (d.shape === 'pattern') {
-      ctx.fillStyle = 'rgba(0,0,0,0.15)';
-      for (let i = 0; i < 40; i++) {
-        ctx.beginPath();
-        ctx.ellipse(Math.random()*d.w, Math.random()*d.h, 40, 80, Math.random()*Math.PI, 0, Math.PI*2);
-        ctx.fill();
-      }
-    }
-    // label
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.font = '600 ' + Math.round(d.w*0.04) + 'px "IBM Plex Sans", sans-serif';
-    ctx.fillText(d.name, 32, d.h - 32);
-    state.images.push({
-      id: uid(),
-      name: d.name,
-      src: c.toDataURL('image/png'),
-      format: d.name.split('.').pop().toUpperCase().replace('JPEG','JPG'),
-      w: d.w, h: d.h,
-      status: 'ok',
-    });
-  });
 }
 
 document.addEventListener('DOMContentLoaded', init);

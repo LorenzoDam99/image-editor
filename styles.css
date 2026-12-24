@@ -326,7 +326,8 @@ input, select { font-family: inherit; font-size: inherit; color: inherit; }
   background: var(--border);
 }
 .card .actions button {
-  flex: 1;
+  flex: 1 1 auto;
+  white-space: nowrap;
   border: none;
   background: var(--surface);
   padding: 6px 0;
@@ -367,6 +368,7 @@ input, select { font-family: inherit; font-size: inherit; color: inherit; }
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0; /* senza, il canvas già disegnato impedirebbe alla colonna di restringersi */
 }
 .canvas-toolbar {
   height: 44px;
@@ -402,17 +404,6 @@ input, select { font-family: inherit; font-size: inherit; color: inherit; }
 .tb-btn:hover { background: var(--surface-2); color: var(--text); }
 .tb-btn.active { background: var(--text); color: var(--surface); }
 .tb-btn.active:hover { background: #000; color: var(--surface); }
-
-.tb-divider { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
-
-.tb-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 0 4px;
-}
 
 .toggle {
   display: inline-flex;
@@ -503,16 +494,6 @@ input, select { font-family: inherit; font-size: inherit; color: inherit; }
   flex-direction: column;
   gap: 10px;
 }
-.canvas-empty .key {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  padding: 3px 6px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--surface-2);
-  color: var(--text-2);
-}
-
 /* Collage items */
 .c-item {
   position: absolute;
@@ -635,7 +616,6 @@ input, select { font-family: inherit; font-size: inherit; color: inherit; }
 .field input[type=range] { padding: 0; }
 
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 
 .presets {
   display: grid;
@@ -729,7 +709,7 @@ input, select { font-family: inherit; font-size: inherit; color: inherit; }
 
 .layout-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 6px;
 }
 .layout-card {
@@ -754,11 +734,6 @@ input, select { font-family: inherit; font-size: inherit; color: inherit; }
 .layout-card[data-layout="2col"] .preview { grid-template-columns: 1fr 1fr; }
 .layout-card[data-layout="3col"] .preview { grid-template-columns: 1fr 1fr 1fr; }
 .layout-card[data-layout="grid"] .preview { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
-.layout-card[data-layout="free"] .preview {
-  position: relative;
-  background: repeating-linear-gradient(45deg, var(--surface-2), var(--surface-2) 4px, var(--surface-3) 4px, var(--surface-3) 8px);
-}
-.layout-card[data-layout="free"] .preview span { display: none; }
 .layout-card .name { font-size: 10px; font-weight: 500; color: var(--text-2); }
 
 /* Selection inspector */

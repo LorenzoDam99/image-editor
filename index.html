@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Editor Immagini — Collage & Conversione</title>
+<title>Editor Immagini</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -12,11 +12,15 @@
 <header class="topbar">
   <div class="brand">
     <div class="logo"></div>
-    <span>Editor Immagini</span>
+    <span data-i18n="appTitle">Editor Immagini</span>
   </div>
-  <div class="crumb"><span class="crumb-name" id="crumbName" title="Doppio clic per rinominare">untitled</span> · <b>collage</b></div>
+  <div class="crumb"><span class="crumb-name" id="crumbName" data-i18n-title="renameHint"></span> · <b>collage</b></div>
   <div class="topbar-spacer"></div>
-  <span class="pill"><span class="dot"></span> client-side · nessun upload server</span>
+  <span class="pill"><span class="dot"></span> <span data-i18n="privacy">tutto resta sul tuo dispositivo</span></span>
+  <div class="tb-group" role="group" aria-label="Lingua / Language">
+    <button class="tb-btn" data-lang="it">IT</button>
+    <button class="tb-btn" data-lang="en">EN</button>
+  </div>
 </header>
 
 <!-- App -->
@@ -25,27 +29,27 @@
   <!-- ============ LEFT: Library ============ -->
   <aside class="panel left" data-screen-label="01 Library">
     <div class="panel-header">
-      <h2>Libreria</h2>
+      <h2 data-i18n="library">Libreria</h2>
       <span class="count"><span id="libCount">0</span> img</span>
     </div>
     <div class="panel-body">
       <div class="lib-actions">
         <div class="drop-zone" id="dropZone">
           <div class="ico"></div>
-          <div class="label">Trascina qui le immagini</div>
-          <div class="hint">o clicca per sfogliare</div>
+          <div class="label" data-i18n="dropHere">Trascina qui le immagini</div>
+          <div class="hint" data-i18n="orBrowse">o clicca per sfogliare</div>
           <input type="file" id="fileInput" accept="image/*" multiple hidden>
         </div>
         <div class="url-row">
-          <input type="url" id="urlInput" placeholder="https://… (URL immagine)">
-          <button class="btn" id="urlAdd">Aggiungi</button>
+          <input type="url" id="urlInput" data-i18n-placeholder="urlPlaceholder">
+          <button class="btn" id="urlAdd" data-i18n="add">Aggiungi</button>
         </div>
       </div>
 
       <div class="lib-empty" id="libEmpty" style="display:none;">
         <div class="frame"></div>
-        <div class="title">Nessuna immagine</div>
-        <div class="sub">aggiungi file o url ↑</div>
+        <div class="title" data-i18n="noImages">Nessuna immagine</div>
+        <div class="sub" data-i18n="noImagesHint">aggiungi file o URL ↑</div>
       </div>
       <div class="lib-grid" id="libGrid"></div>
     </div>
@@ -54,40 +58,22 @@
   <!-- ============ CENTER: Canvas ============ -->
   <section class="canvas-area" data-screen-label="02 Canvas">
     <div class="canvas-toolbar">
-      <div class="tb-group">
-        <button class="tb-btn active" title="Seleziona / sposta">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M2 1l8 4-3.5 1L5 10z"/></svg>
-          Sposta
-        </button>
-      </div>
-      <span class="tb-divider"></span>
-      <span class="tb-label">Layout rapidi</span>
-      <div class="tb-group">
-        <button class="tb-btn" data-layout-btn="2col">2 col</button>
-        <button class="tb-btn" data-layout-btn="3col">3 col</button>
-        <button class="tb-btn" data-layout-btn="grid">griglia</button>
-        <button class="tb-btn" data-layout-btn="free">libero</button>
-      </div>
-      <span class="tb-divider"></span>
       <button class="toggle on" id="snapToggle">
-        <span class="sw"></span> Snap &amp; guide
+        <span class="sw"></span> <span data-i18n="snap">Snap e guide</span>
       </button>
       <button class="toggle" id="overlapToggle">
-        <span class="sw"></span> Evita sovrapposizione
+        <span class="sw"></span> <span data-i18n="noOverlap">Evita sovrapposizione</span>
       </button>
       <div style="flex:1;"></div>
-      <button class="tb-btn" id="clearCanvas" title="Svuota canvas">Svuota</button>
+      <button class="tb-btn" id="clearCanvas" data-i18n-title="clearHint" data-i18n="clear">Svuota</button>
     </div>
 
     <div class="canvas-stage" id="stage">
       <div class="canvas-wrap" id="canvasWrap">
         <div class="canvas" id="canvas">
           <div class="canvas-empty" id="canvasEmpty">
-            <div style="font-size:13px; font-weight:500; color:var(--text-2);">Canvas vuoto</div>
-            <div style="font-size:11px; max-width:240px; line-height:1.5;">
-              Trascina una card dalla libreria <span class="key">←</span> qui dentro,<br>
-              oppure usa un layout rapido sopra.
-            </div>
+            <div style="font-size:13px; font-weight:500; color:var(--text-2);" data-i18n="canvasEmpty">Canvas vuoto</div>
+            <div style="font-size:11px; max-width:240px; line-height:1.5;" data-i18n="canvasEmptyHint">Trascina un'immagine dalla libreria oppure scegli un layout.</div>
           </div>
         </div>
         <div class="canvas-info" id="canvasInfo"></div>
@@ -98,13 +84,13 @@
   <!-- ============ RIGHT: Settings ============ -->
   <aside class="panel right" data-screen-label="03 Settings">
     <div class="panel-header">
-      <h2>Esporta · Converti</h2>
+      <h2 data-i18n="exportPanel">Esporta · Converti</h2>
     </div>
     <div class="panel-body" style="padding:0;">
 
       <!-- Canvas size -->
       <div class="section">
-        <h3>Dimensioni canvas <span class="hint">pixel</span></h3>
+        <h3><span data-i18n="canvasSize">Dimensioni canvas</span> <span class="hint">pixel</span></h3>
         <div class="presets" style="margin-bottom:10px;">
           <button class="preset active" data-size="1280x720">
             <span class="shape" style="width:18px;height:10px;"></span>
@@ -116,24 +102,24 @@
           </button>
           <button class="preset" data-size="1080x1080">
             <span class="shape" style="width:14px;height:14px;"></span>
-            <span><span class="lbl">Quadrato</span><span class="px">1080×1080</span></span>
+            <span><span class="lbl" data-i18n="square">Quadrato</span><span class="px">1080×1080</span></span>
           </button>
           <button class="preset" data-size="1080x1920">
             <span class="shape" style="width:9px;height:16px;"></span>
-            <span><span class="lbl">Vertical</span><span class="px">1080×1920</span></span>
+            <span><span class="lbl" data-i18n="vertical">Verticale</span><span class="px">1080×1920</span></span>
           </button>
-          <button class="preset preset-wide" data-size="3508x2480" data-fold="card" title="A4 orizzontale a 300 dpi: disegna sulla metà destra, piega a metà e poi ancora a metà">
+          <button class="preset preset-wide" data-size="3508x2480" data-fold="card" data-i18n-title="foldedCardHint">
             <span class="shape" style="width:17px;height:12px;"></span>
-            <span><span class="lbl">Biglietto A4 piegato</span><span class="px">3508×2480 · stampa su metà destra</span></span>
+            <span><span class="lbl" data-i18n="foldedCard">Biglietto A4 piegato</span><span class="px" data-i18n="foldedCardPx">3508×2480 · stampa su metà destra</span></span>
           </button>
         </div>
         <div class="row2">
           <div class="field">
-            <label>Larghezza</label>
+            <label for="cw" data-i18n="width">Larghezza</label>
             <input type="number" id="cw" value="1280" min="50" max="8000">
           </div>
           <div class="field">
-            <label>Altezza</label>
+            <label for="ch" data-i18n="height">Altezza</label>
             <input type="number" id="ch" value="720" min="50" max="8000">
           </div>
         </div>
@@ -141,40 +127,36 @@
 
       <!-- Layouts -->
       <div class="section">
-        <h3>Layout</h3>
+        <h3 data-i18n="layout">Layout</h3>
         <div class="layout-grid">
           <button class="layout-card" data-layout="2col">
             <div class="preview"><span></span><span></span></div>
-            <div class="name">2 colonne</div>
+            <div class="name" data-i18n="cols2">2 colonne</div>
           </button>
           <button class="layout-card" data-layout="3col">
             <div class="preview"><span></span><span></span><span></span></div>
-            <div class="name">3 colonne</div>
+            <div class="name" data-i18n="cols3">3 colonne</div>
           </button>
           <button class="layout-card" data-layout="grid">
             <div class="preview"><span></span><span></span><span></span><span></span></div>
-            <div class="name">Griglia</div>
-          </button>
-          <button class="layout-card" data-layout="free">
-            <div class="preview"></div>
-            <div class="name">Libero</div>
+            <div class="name" data-i18n="grid">Griglia</div>
           </button>
         </div>
       </div>
 
       <!-- Selection -->
       <div class="section">
-        <h3>Selezione</h3>
-        <div class="inspector empty" id="inspector">Nessuna selezione · clicca un'immagine sul canvas</div>
-        <h3 style="margin-top:14px;">Livelli</h3>
+        <h3 data-i18n="selection">Selezione</h3>
+        <div class="inspector empty" id="inspector"></div>
+        <h3 style="margin-top:14px;" data-i18n="layers">Livelli</h3>
         <div class="layer-list" id="layerList"></div>
       </div>
 
       <!-- Export -->
       <div class="section">
-        <h3>Esporta collage</h3>
+        <h3 data-i18n="exportCollage">Esporta collage</h3>
         <div class="field">
-          <label>Formato</label>
+          <label data-i18n="format">Formato</label>
           <div class="format-tabs" id="expTabs" data-target="export">
             <button class="format-tab active" data-fmt="png">PNG</button>
             <button class="format-tab" data-fmt="jpg">JPG</button>
@@ -182,28 +164,26 @@
           </div>
         </div>
         <div class="field" id="expQualityRow" style="display:none;">
-          <label>Qualità</label>
+          <label data-i18n="quality">Qualità</label>
           <div class="qslider">
             <input type="range" id="expQ" min="0.4" max="1" step="0.01" value="0.92">
             <span class="val" id="expQVal">92%</span>
           </div>
         </div>
-        <button class="btn primary block" id="exportBtn">
-          ↓ Scarica collage
-        </button>
+        <button class="btn primary block" id="exportBtn" data-i18n="downloadCollage">↓ Scarica collage</button>
       </div>
 
       <!-- Shortcuts -->
       <div class="section" style="background:var(--surface-2); border-bottom:none;">
-        <h3>Scorciatoie</h3>
+        <h3 data-i18n="shortcuts">Scorciatoie</h3>
         <div style="display:grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 11px; color: var(--text-2);">
-          <span style="font-family:var(--font-mono);">↑↓←→</span><span>sposta · Shift = 10px</span>
-          <span style="font-family:var(--font-mono);">trascina angolo</span><span>ridimensiona (proporzioni fisse)</span>
-          <span style="font-family:var(--font-mono);">⇧+angolo</span><span>ridimensiona libero (deforma)</span>
-          <span style="font-family:var(--font-mono);">ruota ○</span><span>rotazione libera</span>
-          <span style="font-family:var(--font-mono);">⇧+ruota ○</span><span>snap a 0° 15° 30° 45°…</span>
-          <span style="font-family:var(--font-mono);">PgUp / PgDn</span><span>livello su/giù</span>
-          <span style="font-family:var(--font-mono);">Del</span><span>rimuovi</span>
+          <span style="font-family:var(--font-mono);">↑↓←→</span><span data-i18n="sMove">sposta · Shift = 10px</span>
+          <span style="font-family:var(--font-mono);" data-i18n="kDrag">trascina angolo</span><span data-i18n="sResize">ridimensiona (proporzioni fisse)</span>
+          <span style="font-family:var(--font-mono);" data-i18n="kShiftDrag">⇧+angolo</span><span data-i18n="sResizeFree">ridimensiona libero (deforma)</span>
+          <span style="font-family:var(--font-mono);" data-i18n="kRotate">ruota ○</span><span data-i18n="sRotate">rotazione libera</span>
+          <span style="font-family:var(--font-mono);" data-i18n="kShiftRotate">⇧+ruota ○</span><span data-i18n="sRotateSnap">snap a 0° 15° 30° 45°…</span>
+          <span style="font-family:var(--font-mono);" data-i18n="kLayer">PgUp / PgDn</span><span data-i18n="sLayer">livello su/giù</span>
+          <span style="font-family:var(--font-mono);" data-i18n="kDel">Del</span><span data-i18n="sDelete">rimuovi</span>
         </div>
       </div>
 
@@ -216,24 +196,24 @@
 <div class="modal-bg hidden" id="convModal">
   <div class="modal">
     <div class="modal-head">
-      <h3>Converti immagine</h3>
+      <h3 data-i18n="convertTitle">Converti immagine</h3>
       <button class="close" id="convClose">×</button>
     </div>
     <div class="modal-body">
       <div class="conv-preview" id="convPreview"></div>
       <div style="display:flex; justify-content:space-between; margin-bottom:14px; font-size:11px;">
         <div>
-          <div style="color:var(--text-3); font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:0.04em;">Sorgente</div>
+          <div style="color:var(--text-3); font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:0.04em;" data-i18n="source">Sorgente</div>
           <div id="convName" style="font-weight:500; margin-top:2px;"></div>
           <div id="convFrom" style="color:var(--text-3); font-family:var(--font-mono); font-size:10px; margin-top:1px;"></div>
         </div>
         <div style="text-align:right;">
-          <div style="color:var(--text-3); font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:0.04em;">Destinazione</div>
+          <div style="color:var(--text-3); font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:0.04em;" data-i18n="target">Destinazione</div>
           <div style="font-weight:500; margin-top:2px;"><span id="convDest">PNG</span></div>
         </div>
       </div>
       <div class="field">
-        <label>Formato destinazione</label>
+        <label data-i18n="targetFormat">Formato destinazione</label>
         <div class="format-tabs" data-target="convert">
           <button class="format-tab active" data-fmt="png">PNG</button>
           <button class="format-tab" data-fmt="jpg">JPG</button>
@@ -241,7 +221,7 @@
         </div>
       </div>
       <div class="field" id="convQualityRow">
-        <label>Qualità</label>
+        <label data-i18n="quality">Qualità</label>
         <div class="qslider">
           <input type="range" id="convQ" min="0.4" max="1" step="0.01" value="0.92">
           <span class="val" id="convQVal">92%</span>
@@ -249,8 +229,8 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn" id="convCancel">Annulla</button>
-      <button class="btn primary" id="convDo">↓ Scarica convertita</button>
+      <button class="btn" id="convCancel" data-i18n="cancel">Annulla</button>
+      <button class="btn primary" id="convDo" data-i18n="downloadConverted">↓ Scarica convertita</button>
     </div>
   </div>
 </div>
@@ -258,21 +238,7 @@
 <!-- Toasts -->
 <div class="toasts" id="toasts"></div>
 
+<script src="i18n.js"></script>
 <script src="app.js"></script>
-<script>
-  // small touch: keep convert "Dest" label updated
-  document.querySelectorAll('[data-target="convert"] .format-tab').forEach(t => {
-    t.addEventListener('click', () => {
-      document.getElementById('convDest').textContent = t.dataset.fmt.toUpperCase();
-    });
-  });
-  // toolbar layout buttons mirror
-  document.querySelectorAll('[data-layout-btn]').forEach(b => {
-    b.addEventListener('click', () => {
-      const target = document.querySelector('.layout-card[data-layout="' + b.dataset.layoutBtn + '"]');
-      if (target) target.click();
-    });
-  });
-</script>
 </body>
 </html>

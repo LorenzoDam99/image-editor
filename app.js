@@ -8,6 +8,7 @@ const state = {
   items: [],           // collage items { id, imageId, x, y, w, h, rot, z }
   selectedId: null,
   canvas: { w: 1280, h: 720 },
+  fold: null,          // 'card' = A4 piegato: guide di piega visibili solo nell'editor
   exportFormat: 'png',
   exportQuality: 0.92,
   showGrid: true,
@@ -198,6 +199,8 @@ function renderCanvas() {
   canvas.style.height = state.canvas.h + 'px';
   canvas.style.transform = `scale(${s})`;
   canvas.style.transformOrigin = 'top left';
+  canvas.style.setProperty('--inv-zoom', 1 / s);
+  renderFoldGuides();
 
   $('#canvasInfo').innerHTML = `<b>${state.canvas.w} × ${state.canvas.h}</b> · zoom ${Math.round(s*100)}%`;
 
@@ -233,6 +236,31 @@ function renderCanvas() {
   }
   renderInspector();
   renderLayers();
+}
+
+// ---------- Folded card guides ----------
+// A4 orizzontale: si stampa sulla metà destra. Piega 1 (verticale) resta chiusa
+// e dà lo spessore, piega 2 (orizzontale) è quella che il destinatario apre.
+const FOLD_SAFE_PX = 118; // 10 mm a 300 dpi
+function renderFoldGuides() {
+  const canvas = $('#canvas');
+  $$('.fold-guides', canvas).forEach(e => e.remove());
+  if (state.fold !== 'card') return;
+  const { w, h } = state.canvas;
+  const m = FOLD_SAFE_PX;
+  const el = document.createElement('div');
+  el.className = 'fold-guides';
+  el.innerHTML = `
+    <div class="fg-back"></div>
+    <div class="fg-label" style="left:${m/2}px; top:${m/2}px;">Retro · resta bianco (dietro la piega 1)</div>
+    <div class="fg-fold v"></div>
+    <div class="fg-fold h"></div>
+    <div class="fg-safe" style="left:${w/2 + m}px; top:${m}px; width:${w/2 - 2*m}px; height:${h - 2*m}px;"></div>
+    <div class="fg-label" style="left:${w/2 + m/2}px; top:${m/4}px;">Fronte · margine sicuro 1 cm</div>
+    <div class="fg-label" style="right:${m/2}px; top:calc(50% + ${m/4}px);">Piega 2 · si apre qui (evita volti e testo)</div>
+    <div class="fg-label" style="left:calc(50% + ${m/4}px); bottom:${m/2}px;">Piega 1 · resta chiusa</div>
+  `;
+  canvas.appendChild(el);
 }
 
 // ---------- Add to canvas ----------
@@ -420,11 +448,18 @@ function applySnap(it, nx, ny) {
     { v: state.canvas.w, kind: 'canvas' },
     { v: cx, kind: 'center' },
   ];
+  if (state.fold === 'card') {
+    verticals.push({ v: state.canvas.w * 3/4, kind: 'center' });
+    verticals.push({ v: cx + FOLD_SAFE_PX, kind: 'canvas' }, { v: state.canvas.w - FOLD_SAFE_PX, kind: 'canvas' });
+  }
   const horizontals = [
     { v: 0, kind: 'canvas' },
     { v: state.canvas.h, kind: 'canvas' },
     { v: cy, kind: 'center' },
   ];
+  if (state.fold === 'card') {
+    horizontals.push({ v: FOLD_SAFE_PX, kind: 'canvas' }, { v: state.canvas.h - FOLD_SAFE_PX, kind: 'canvas' });
+  }
   for (const other of state.items) {
     if (other.id === it.id) continue;
     verticals.push({ v: other.x, kind: 'item' });
@@ -851,6 +886,7 @@ function init() {
     p.addEventListener('click', () => {
       const [w, h] = p.dataset.size.split('x').map(Number);
       state.canvas.w = w; state.canvas.h = h;
+      state.fold = p.dataset.fold || null;
       $('#cw').value = w; $('#ch').value = h;
       $$('.preset').forEach(x => x.classList.toggle('active', x === p));
       renderCanvas();
@@ -858,11 +894,13 @@ function init() {
   });
   $('#cw').addEventListener('change', () => {
     state.canvas.w = parseInt($('#cw').value) || 100;
+    state.fold = null;
     $$('.preset').forEach(x => x.classList.remove('active'));
     renderCanvas();
   });
   $('#ch').addEventListener('change', () => {
     state.canvas.h = parseInt($('#ch').value) || 100;
+    state.fold = null;
     $$('.preset').forEach(x => x.classList.remove('active'));
     renderCanvas();
   });
